@@ -1,0 +1,39 @@
+-- Shared File Format
+CREATE OR REPLACE FILE FORMAT PUBLIC.SHARED_CSV_FORMAT
+    TYPE = 'CSV'
+    COMPRESSION = 'AUTO'
+    FIELD_DELIMITER = ','
+    RECORD_DELIMITER = '\n'
+    SKIP_HEADER = 1
+    FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+    TRIM_SPACE = TRUE;
+
+-- ==========================================
+-- BANK DATA LOADING
+-- ==========================================
+
+-- Create Internal Stage
+CREATE STAGE IF NOT EXISTS BANK_SCHEMA.BANK_UPLOAD_STAGE
+    FILE_FORMAT = PUBLIC.SHARED_CSV_FORMAT;
+
+-- COPY INTO Command
+-- Prerequisite: Upload bank_loans_summary.csv to @BANK_SCHEMA.BANK_UPLOAD_STAGE
+COPY INTO BANK_SCHEMA.BANK_LOANS_SUMMARY
+FROM @BANK_SCHEMA.BANK_UPLOAD_STAGE/bank_loans_summary.csv
+FILE_FORMAT = (FORMAT_NAME = PUBLIC.SHARED_CSV_FORMAT)
+ON_ERROR = 'ABORT_STATEMENT';
+
+-- ==========================================
+-- GOVERNMENT DATA LOADING
+-- ==========================================
+
+-- Create Internal Stage
+CREATE STAGE IF NOT EXISTS GOVERNMENT_SCHEMA.GOV_UPLOAD_STAGE
+    FILE_FORMAT = PUBLIC.SHARED_CSV_FORMAT;
+
+-- COPY INTO Command
+-- Prerequisite: Upload subsidy_summary.csv to @GOVERNMENT_SCHEMA.GOV_UPLOAD_STAGE
+COPY INTO GOVERNMENT_SCHEMA.SUBSIDY_SUMMARY
+FROM @GOVERNMENT_SCHEMA.GOV_UPLOAD_STAGE/subsidy_summary.csv
+FILE_FORMAT = (FORMAT_NAME = PUBLIC.SHARED_CSV_FORMAT)
+ON_ERROR = 'ABORT_STATEMENT';
